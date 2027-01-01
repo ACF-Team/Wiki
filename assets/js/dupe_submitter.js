@@ -1,6 +1,6 @@
 /**
  * Public dupe browser submission form.
- * Builds a ZIP containing pack.txt (SQL inserts), cropped 256x256 JPEG
+ * Builds a ZIP containing pack.json, cropped 256x256 JPEG
  * screenshots, and the raw dupe files.
  */
 
@@ -95,25 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ---- String / SQL helpers -----------------------------------------------
-  // Target is GMod's SQLite. SQLite string literals are escaped by doubling
-  // single quotes; backslashes are NOT special, so no extra handling is needed.
-  // (This matches what sql.SQLStr does in-game. Do NOT reuse this output against
-  // MySQL — its escaping rules differ.) The generated SQL is reviewed by a human
-  // before being run, which is the actual safety boundary here.
+  // ---- String helpers -----------------------------------------------------
   const stripControl = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
-  const escapeQuotes = (s) => stripControl(s).replace(/'/g, "''");
-  const sqlQuote = (s) => `'${escapeQuotes(s)}'`;                                 // escaped + wrapped
-
   const flatten = (s) => stripControl(s).replace(/\r?\n/g, ' ').trim();          // single-line fields
   const normalizeNewlines = (s) => stripControl(s).replace(/\r\n?/g, '\n');      // multi-line description
-
-  const sqlText = (s) => sqlQuote(flatten(s));
-  const sqlMultiline = (s) => `'${normalizeNewlines(s).replace(/'/g, '')}'`;     // newlines preserved
-  const sqlNumber = (s) => {
-    const n = Number.parseFloat(String(s).trim());
-    return Number.isFinite(n) ? String(n) : '0';
-  };
 
   // Filesystem-safe slug used for pack ids, paths, and filenames.
   const pathSafe = (s) =>
@@ -307,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const packId = pathSafe(packName) || 'pack';
     const zip = new JSZip();
 
-    const dupeRows = Array.from(dupeList.children).map((card, i) => {
+    const dupes = Array.from(dupeList.children).map((card, i) => {
       const d = readCard(card);
       const dupePath = pathSafe(d.name) || `${packId}_dupe${i + 1}`;
       const imgName = `${dupePath}.jpg`;
@@ -316,22 +301,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (d.imageBlob) zip.file(`images/${imgName}`, d.imageBlob);
       if (d.dupeFile) zip.file(`dupes/${dupeFileName}`, d.dupeFile);
 
-      return `(${sqlText(dupePath)}, ${sqlText(d.name)}, ${sqlNumber(d.cost)}, ` +
-        `${sqlNumber(d.weight)}, ${sqlText(d.type)}, ${sqlText(d.mobility)}, ` +
-        `${sqlText(packId)}, ${sqlMultiline(d.notes)})`;
+      return {
+        path: dupePath,
+        name: flatten(d.name),
+        type: d.type,
+        mobility: d.mobility,
+        description: normalizeNewlines(d.notes),
+        measured: { cost: Number.parseFloat(d.cost), weight: Math.round(d.weight * 1000) }, // Packs use kilograms
+      };
     });
 
-    const lines = [
-      '-- Insert pack',
-      'INSERT INTO PackData (packid, packname, author, contact)',
-      `VALUES (${sqlText(packId)}, ${sqlText(packName)}, ${sqlText(authorInput.value)}, ${sqlText(contactInput.value)});`,
-      '',
-      '-- Insert dupes using the string packid',
-      'INSERT INTO DupeData (path, name, cost, weight, type, mobility, packid, description) VALUES',
-      dupeRows.join(',\n\n') + ';',
-    ];
-
-    zip.file('pack.txt', lines.join('\n'));
+    const pack = { packid: packId, name: flatten(packName), author: flatten(authorInput.value), contact: flatten(contactInput.value), dupes };
+    zip.file('pack.json', JSON.stringify(pack, null, '\t') + '\n');
 
     const content = await zip.generateAsync({ type: 'blob' });
     const url = URL.createObjectURL(content);

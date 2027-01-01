@@ -50,7 +50,7 @@ Some options have a "Fix" button available, which will attempt to fix the issue.
   <button id="add-dupe">Add Dupe</button>
 
   <div style="margin-top:1em;">
-    <button id="generate">Download ZIP (pack.txt + JPEGs)</button>
+    <button id="generate">Download ZIP</button>
   </div>
 
   <p id="status" style="margin-top:.5em;color:green;"></p>
@@ -59,4 +59,4 @@ Some options have a "Fix" button available, which will attempt to fix the issue.
 <!-- Scripts: Cropper, JSZip, then local submitter script -->
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="{{ '/assets/js/dupe_submitter.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/dupe_submitter.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
