@@ -29,7 +29,7 @@ Share your vehicles in ACF's public dupe browser, so everyone can spawn them fro
     <div class="fields">
       <label>Pack name <input id="pack-name" type="text" maxlength="15"></label>
       <label>Author <input id="author" type="text"></label>
-      <label>Discord name <small>optional</small> <input id="contact" type="text"></label>
+      <label>Discord username <small>optional</small> <input id="contact" type="text"></label>
     </div>
 
     <h2>2. Your dupes</h2>
