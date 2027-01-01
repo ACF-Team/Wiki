@@ -1,53 +1,71 @@
-/* Styles extracted from public_dupe_submitter.md to keep markup clean */
-.upload-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
+/* The dupe submission page, docs/public_dupe_requirements.md */
+#dupe-submitter { --line: #44434d; --soft: #302d36; --dim: #a9a5b0; max-width: 54rem; margin-bottom: 2rem; }
+#dupe-submitter [hidden] { display: none; }
+#dupe-submitter h2 { margin-top: 2rem; margin-bottom: .75rem; }
+#dupe-submitter small { color: var(--dim); font-weight: normal; }
+#dupe-submitter .count { float: right; margin-left: .75rem; line-height: inherit; }
+
+#dupe-submitter input, #dupe-submitter select, #dupe-submitter textarea {
+  display: block; box-sizing: border-box; width: 100%; margin-top: .25rem; padding: .4rem .6rem;
+  font: inherit; font-weight: normal; color: inherit; background: #1f1e23; border: 1px solid var(--line); border-radius: 4px;
 }
+#dupe-submitter input, #dupe-submitter select { height: 2.5rem; }
+#dupe-submitter textarea { resize: vertical; }
+#dupe-submitter label { display: block; font-weight: 500; }
+#dupe-submitter .btn { border: 1px solid #5c5965; }
+#dupe-submitter .btn:disabled { color: #77747f; background: transparent; border-color: var(--line); box-shadow: none; }
+#dupe-submitter :focus-visible { outline: 2px solid #5ea1fb; outline-offset: 1px; }
 
-.upload-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  user-select: none;
-  font-size: 0.95em;
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem; align-items: end; }
+
+/* The two choices at the top, and the two ways to send the zip in */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+#dupe-submitter .choice {
+  display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; padding: 1rem;
+  font: inherit; color: inherit; text-align: left; background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
 }
+#dupe-submitter button.choice { cursor: pointer; }
+#dupe-submitter button.choice:hover { border-color: #5ea1fb; }
+#dupe-submitter .choice.chosen { border-color: #5ea1fb; box-shadow: 0 0 0 1px #5ea1fb; }
+.choice > span { color: var(--dim); font-weight: normal; }
 
-.upload-btn input { display: none; }
+/* A dupe is one line until it's opened */
+.dupe { margin-bottom: .5rem; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; }
+.dupe summary { display: flex; gap: .75rem; align-items: center; padding: .5rem .75rem; cursor: pointer; list-style: none; }
+.dupe summary::-webkit-details-marker { display: none; }
+.dupe summary::after { content: "Edit"; color: #5ea1fb; }
+.dupe[open] summary::after { content: "Close"; }
+.dupe .thumb { flex: none; width: 3rem; height: 3rem; background: #1f1e23 center / cover; border-radius: 4px; }
+.dupe .heading { flex: 1; min-width: 0; }
+.dupe .title, .dupe .facts { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dupe .facts { color: var(--dim); font-size: .9em; }
+.badge { padding: .1rem .6rem; font-size: .8em; white-space: nowrap; border-radius: 1rem; }
+.badge.new, .badge.changed { color: #b5e8c3; background: #1e4a2c; }
+.badge.incomplete { color: #f6dc9c; background: #574312; }
+.badge:empty { display: none; }
 
-.upload-btn.screenshot { background: #2d6cdf; color: #fff; border-color: #2459b8; }
-.upload-btn.dupefile { background: #2b8a3e; color: #fff; border-color: #216a2e; }
+.dupe .body { display: grid; grid-template-columns: 15rem 1fr; gap: 1.25rem; padding: 1rem; border-top: 1px solid var(--line); }
+.dupe .body label { margin-top: .75rem; }
+.dupe .body .fields label, .dupe .body > div > label:first-child { margin-top: 0; }
+.dupe .body .fields { margin-top: .75rem; }
+.dupe .view img, .dupe .view canvas { display: block; width: 100%; border-radius: 4px; }
 
-.file-pill {
-  padding: 4px 8px;
-  border: 1px solid #444;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.04);
-  font-size: 0.9em;
-}
+/* The screenshot takes the whole width while it's being cropped */
+.dupe .body.cropping { grid-template-columns: 1fr; }
+.dupe .cropping .view { width: 100%; aspect-ratio: 16 / 9; max-height: 28rem; overflow: hidden; background: #1f1e23; border-radius: 4px; }
+#dupe-submitter .cropping .shot .upload, .dupe .body:not(.cropping) .crop-hint { display: none; }
+.dupe .crop { margin-top: .75rem; }
+.dupe .crop-hint { display: block; margin-top: .5rem; }
+.dupe .remove { margin-top: 1rem; padding: 0; font: inherit; font-size: .9em; color: #f08a8a; cursor: pointer; background: none; border: 0; }
+.dupe .remove:hover { text-decoration: underline; }
 
-.field-block { margin-top: 8px; }
-.field-block label { display: block; margin-bottom: 4px; }
-.field-block textarea { width: 100%; min-height: 84px; resize: vertical; box-sizing: border-box; }
-.field-hint { display: block; margin-top: 4px; font-size: 0.85em; opacity: 0.85; }
+/* The invisible file input covers the box, so dropping a file on it works too */
+#dupe-submitter .upload { position: relative; padding: .6rem; text-align: center; border: 1px dashed #77747f; border-radius: 4px; }
+#dupe-submitter .upload:hover, #dupe-submitter .upload:focus-within { border-color: #5ea1fb; }
+#dupe-submitter .upload input { position: absolute; inset: 0; height: 100%; margin: 0; cursor: pointer; opacity: 0; }
+.upload span { overflow-wrap: anywhere; }
+#dupe-submitter .shot .view:empty + .upload { display: grid; place-items: center; aspect-ratio: 1; margin: 0; }
 
-/* Dupe card container */
-.dupe-fieldset { border:1px solid #ccc; padding:8px; margin:8px 0; }
+.note { padding: .6rem .8rem; border-left: 4px solid #c9a227; }
 
-.preview-wrap { margin-top:.5em; }
-
-/* Group layout for the screenshot / dupe-file boxes */
-.groups-row { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
-.screenshot-group, .dupefile-group { border:1px solid #ccc; padding:8px; display:flex; flex-direction:column; align-items:flex-start; gap:.5em; }
-.screenshot-group .controls, .dupefile-group .controls { display:flex; align-items:center; gap:.75em; }
-.screenshot-group .crop-row { margin-top:.25em; }
-.remove-row { margin-top:.5em; }
-
-/* Make sure the crop preview image fits */
-.preview-wrap img { max-width: 100%; height: auto; }
+@media (max-width: 50rem) { .dupe .body { grid-template-columns: 1fr; } }

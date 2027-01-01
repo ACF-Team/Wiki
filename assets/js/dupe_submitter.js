@@ -1,5 +1,5 @@
 /**
- * Public dupe browser submission form.
+ * Public dupe submission page, docs/public_dupe_requirements.md.
  * Builds a ZIP containing pack.json, cropped 256x256 JPEG
  * screenshots, and the raw dupe files.
  */
@@ -13,106 +13,39 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---- Config -------------------------------------------------------------
   const TYPES = ['MBT', 'LT', 'AA', 'APC', 'ATGM', 'IFV', 'Light Tank', 'SPG', 'Transport', 'Fighter'];
   const MOBILITIES = ['Tracked', 'Wheeled', 'Aircraft', 'Other'];
-  const WEIGHT = { min: 0, max: 60.99 };
-  const COST = { min: 0, max: 500 };
   const CROP_SIZE = 256;
   const JPEG_QUALITY = 0.85;
-  const NOTES_MAX = 200;
-  const PACK_NAME_MAX = 15;
   const MAX_DUPE_BYTES = 200 * 1024;
   const PACKS_API = 'https://api.github.com/repos/ACF-Team/ACF-3/contents/data_static/acf_public_dupes?ref=dev';
+  const PACKS_RAW = 'https://raw.githubusercontent.com/ACF-Team/ACF-3/dev';
   const NEW_ISSUE = 'https://github.com/ACF-Team/ACF-3/issues/new';
   const ISSUE_TEXT = 'Replace this line by dragging the downloaded zip in here. Once the upload is done, submit the issue.\n\n' +
     'A pull request with your dupes is opened for you within a few minutes, or you get a reply if something is wrong. ' +
     'Your GitHub name is saved with the pack, so that only you can update it this way.';
-  const PACKS_RAW = 'https://raw.githubusercontent.com/ACF-Team/ACF-3/dev';
 
-  // ---- Element refs -------------------------------------------------------
-  const dupeList = document.getElementById('dupe-list');
-  const addBtn = document.getElementById('add-dupe');
-  const generateBtn = document.getElementById('generate');
-  const submitBtn = document.getElementById('submit-github');
-  const statusEl = document.getElementById('status');
-  const packNameInput = document.getElementById('pack-name');
-  const authorInput = document.getElementById('author');
-  const contactInput = document.getElementById('contact');
-  const packSelect = document.getElementById('load-pack');
-  const loadBtn = document.getElementById('load-pack-button');
+  // ---- Elements and state -------------------------------------------------
+  const byId = (id) => document.getElementById(id);
+  const newPackBtn = byId('new-pack');
+  const packSelect = byId('load-pack');
+  const packNameInput = byId('pack-name');
+  const authorInput = byId('author');
+  const contactInput = byId('contact');
+  const dupeList = byId('dupe-list');
+  const missingEl = byId('missing');
+  const statusEl = byId('status');
+  const sendBtns = [byId('submit-github'), byId('generate')];
 
-  let loadedPack = null; // The published pack being updated, null for a new pack
-  let edited = false;    // Whether loading a pack would throw away something the user entered
+  let packs = [];        // The published packs
+  let loadedPack = null; // The one being updated, null for a new pack
+  let dupes = [];        // What createDupe returned for every dupe in the list
+  let edited = false;    // Whether leaving or starting over would throw something away
 
-  const setStatus = (message, color = 'green') => {
-    statusEl.textContent = message;
-    statusEl.style.color = color;
-  };
-
-  // ---- Validation helpers -------------------------------------------------
-  const numberInRange = (value, { min, max }) => {
-    const n = Number.parseFloat(String(value).trim());
-    return Number.isFinite(n) && n >= min && n <= max;
-  };
-
-  /**
-   * Read a card's current field values into a plain object.
-   * Single source of truth — used by both validation and ZIP generation,
-   * so the two can never drift apart.
-   */
-  const readCard = (card) => ({
-    name: card.querySelector('.dupe-name').value.trim(),
-    type: card.querySelector('.dupe-type').value.trim(),
-    mobility: card.querySelector('.dupe-mobility').value.trim(),
-    weight: card.querySelector('.dupe-weight').value.trim(),
-    cost: card.querySelector('.dupe-cost').value.trim(),
-    notes: card.querySelector('.dupe-notes').value,
-    imageBlob: card._imageBlob,
-    dupeFile: card._dupeFile,
-    path: card._path,
-    keepImage: card._keepImage,
-    keepFile: card._keepFile,
-  });
-
-  const cardIsComplete = (data) =>
-    data.name &&
-    data.type &&
-    data.mobility &&
-    numberInRange(data.weight, WEIGHT) &&
-    numberInRange(data.cost, COST) &&
-    (data.imageBlob || data.keepImage) &&
-    (data.keepFile || (data.dupeFile && data.dupeFile.size <= MAX_DUPE_BYTES));
-
-  function updateGenerateButtonState() {
-    const cards = Array.from(dupeList.children);
-    const packName = packNameInput.value.trim();
-    const author = authorInput.value.trim();
-    const packNameValid = packName.length > 0 && packName.length <= PACK_NAME_MAX;
-
-    const cardsComplete = cards.length > 0 && cards.every((c) => cardIsComplete(readCard(c)));
-    const allComplete = packNameValid && author && cardsComplete;
-    generateBtn.disabled = submitBtn.disabled = !allComplete;
-
-    const cardRules = `Each dupe requires name, type, mobility, weight (tons ${WEIGHT.min}-${WEIGHT.max}), ` +
-      `cost (pts ${COST.min}-${COST.max}), a cropped screenshot and a dupe file. ` +
-      `Description is optional.`;
-
-    if (!allComplete) {
-      if (!packNameValid || !author) {
-        setStatus(`Pack name must be 1-${PACK_NAME_MAX} characters and Author is required. Contact is optional.`, '#d9534f');
-      } else if (cards.length === 0) {
-        setStatus(`Add at least one dupe. ${cardRules}`, '#d9534f');
-      } else {
-        setStatus(cardRules, '#d9534f');
-      }
-    } else {
-      // All requirements satisfied — clear any outstanding warning.
-      setStatus('');
-    }
-  }
+  const setStatus = (message) => { statusEl.textContent = message; };
 
   // ---- String helpers -----------------------------------------------------
-  const stripControl = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
-  const flatten = (s) => stripControl(s).replace(/\r?\n/g, ' ').trim();          // single-line fields
-  const normalizeNewlines = (s) => stripControl(s).replace(/\r\n?/g, '\n');      // multi-line description
+  const stripControl = (s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const flatten = (s) => stripControl(s).replace(/\r?\n/g, ' ').trim();      // single-line fields
+  const multiline = (s) => stripControl(s).replace(/\r\n?/g, '\n').trim();   // descriptions
 
   // Filesystem-safe slug used for pack ids, paths, and filenames.
   const pathSafe = (s) =>
@@ -124,208 +57,206 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/_+/g, '_')
       .replace(/^_+|_+$/g, '');
 
-  // ---- Cropper loading ----------------------------------------------------
-  // Cropper is loaded via <script> before this file. If it's somehow not
-  // ready yet, wait for the window load event once rather than polling.
-  const cropperReady = () =>
-    typeof Cropper !== 'undefined'
-      ? Promise.resolve()
-      : new Promise((resolve, reject) => {
-          window.addEventListener('load', () => {
-            typeof Cropper !== 'undefined'
-              ? resolve()
-              : reject(new Error('Cropper.js failed to load'));
-          }, { once: true });
-        });
+  // ---- One dupe -----------------------------------------------------------
+  // Pass a published dupe to fill it in. The zip leaves out kept files, the repo's copies stay in place
+  function createDupe(published) {
+    const el = byId('dupe-template').content.firstElementChild.cloneNode(true);
+    const q = (selector) => el.querySelector(selector);
+    const field = (name) => q(`[name="${name}"]`);
+    const view = q('.view');
+    const dupe = { el, path: published?.path, image: null, file: null };
 
-  // ---- Card creation ------------------------------------------------------
-  const optionTags = (values) => values.map((v) => `<option>${v}</option>`).join('');
-
-  // Pass a published dupe to fill the card in with it
-  function addDupeCard(dupe) {
-    const idx = dupeList.children.length + 1;
-    const card = document.createElement('div');
-    card.className = 'dupe-card';
-    card.innerHTML = `
-      <fieldset class="dupe-fieldset">
-        <legend>Dupe ${idx}</legend>
-        <label>Dupe name: <input class="dupe-name" type="text"></label>
-        <label>Type: <select class="dupe-type">${optionTags(TYPES)}</select></label>
-        <label>Mobility: <select class="dupe-mobility">${optionTags(MOBILITIES)}</select></label>
-        <label>Weight (tons): <input class="dupe-weight" type="number" step="0.01" inputmode="decimal" min="${WEIGHT.min}" max="${WEIGHT.max}"></label>
-        <label>Cost (pts): <input class="dupe-cost" type="number" step="0.01" inputmode="decimal" min="${COST.min}" max="${COST.max}"></label>
-        <div class="field-block">
-          <label for="dupe-notes-${idx}">Description (multi-line, max ${NOTES_MAX} chars):</label>
-          <textarea id="dupe-notes-${idx}" class="dupe-notes" maxlength="${NOTES_MAX}" rows="4"></textarea>
-          <span class="field-hint">Supports multiple lines. Keep it to ${NOTES_MAX} characters or less.</span>
-        </div>
-        <div class="upload-row groups-row">
-          <div class="upload-group screenshot-group">
-            <div class="controls">
-              <label class="upload-btn screenshot">Upload Screenshot<input type="file" accept="image/*" class="dupe-file"></label>
-              <span class="file-pill dupe-image-name">No screenshot selected</span>
-            </div>
-            <div class="crop-row"><button class="crop-save">Crop &amp; Save ${CROP_SIZE}</button></div>
-            <div class="preview-wrap"></div>
-          </div>
-          <div class="upload-group dupefile-group">
-            <div class="controls">
-              <label class="upload-btn dupefile">Upload Dupe File<input type="file" accept=".dupe,.txt,.dat,application/octet-stream" class="dupe-pack-file"></label>
-              <span class="file-pill dupe-pack-name">No dupe file selected</span>
-            </div>
-          </div>
-        </div>
-        <div class="upload-row remove-row">
-          <button class="remove-dupe">Remove Dupe</button>
-        </div>
-      </fieldset>
-    `;
-    dupeList.appendChild(card);
-
-    const q = (sel) => card.querySelector(sel);
-    const fileInput = q('.dupe-file');
-    const packFileInput = q('.dupe-pack-file');
-    const cropSave = q('.crop-save');
-    const removeBtn = q('.remove-dupe');
-    const previewWrap = q('.preview-wrap');
-    const imageNamePill = q('.dupe-image-name');
-    const packNamePill = q('.dupe-pack-name');
-
+    let keepImage = Boolean(published);
+    let keepFile = Boolean(published);
     let cropper = null;
-    let imageUrl = null;
+    let source = null;   // The chosen screenshot's URL
+    let cropData = null; // Where the square was, for adjusting it later
 
-    card._imageBlob = null;
-    card._dupeFile = null;
-    cropSave.disabled = true;
+    const fillSelect = (name, options, value) => {
+      const all = value && !options.includes(value) ? [...options, value] : options;
+      field(name).replaceChildren(new Option('Choose...', ''), ...all.map((o) => new Option(o)));
+      field(name).value = value || '';
+    };
+    const setThumb = (url) => { q('.thumb').style.backgroundImage = url ? `url("${url}")` : ''; };
+    const label = (name, text) => { field(name).previousElementSibling.textContent = text; };
 
-    if (dupe) {
-      // The zip leaves out kept files, the repo's copies stay in place
-      card._path = dupe.path;
-      card._keepImage = true;
-      card._keepFile = true;
+    fillSelect('type', TYPES, published?.type);
+    fillSelect('mobility', MOBILITIES, published?.mobility);
 
-      q('.dupe-name').value = dupe.name;
-      q('.dupe-weight').value = dupe.measured.weight / 1000;
-      q('.dupe-cost').value = dupe.measured.cost;
-      q('.dupe-notes').value = dupe.description || '';
+    dupe.read = () => ({
+      name: flatten(field('name').value),
+      type: field('type').value,
+      mobility: field('mobility').value,
+      description: multiline(field('description').value),
+      preview: multiline(field('preview').value),
+    });
 
-      for (const [sel, value] of [['.dupe-type', dupe.type], ['.dupe-mobility', dupe.mobility]]) {
-        const select = q(sel);
-        if (!Array.from(select.options).some((o) => o.value === value)) select.add(new Option(value));
-        select.value = value;
-      }
+    dupe.missing = () => [
+      !keepFile && !dupe.file && 'dupe file',
+      !keepImage && !dupe.image && 'screenshot',
+      !field('name').value.trim() && 'name',
+      !field('type').value && 'type',
+      !field('mobility').value && 'mobility',
+    ].filter(Boolean);
 
-      const img = new Image(128, 128);
-      img.src = `${PACKS_RAW}/materials/acf_public_dupes/${loadedPack.packid}/${dupe.path}.jpg`;
-      previewWrap.appendChild(img);
-      imageNamePill.textContent = 'Keeping the published screenshot';
-      packNamePill.textContent = 'Keeping the published dupe file';
+    dupe.title = () => field('name').value.trim() || 'New dupe';
+
+    dupe.refresh = () => {
+      const data = dupe.read();
+      const changed = !published || !keepImage || !keepFile || JSON.stringify(data) !== dupe.original;
+      const measured = keepFile && published.measured; // A replaced file gets measured again
+      const state = dupe.missing().length ? 'incomplete' : !published ? 'new' : changed ? 'changed' : '';
+
+      q('.title').textContent = dupe.title();
+      q('.facts').textContent = [data.type, data.mobility, measured && `${(measured.weight / 1000).toFixed(1)} t`,
+        measured && `${Math.round(measured.cost)} points`].filter(Boolean).join(' · ');
+      q('.badge').textContent = state && state[0].toUpperCase() + state.slice(1);
+      q('.badge').className = `badge ${state}`;
+      el.querySelectorAll('textarea').forEach((box) => { box.parentElement.querySelector('.count').textContent = `${box.value.length} / ${box.maxLength}`; });
+    };
+
+    const saveCrop = () => cropper.getCroppedCanvas({ width: CROP_SIZE, height: CROP_SIZE }).toBlob((blob) => {
+      dupe.image = blob;
+      setThumb(URL.createObjectURL(blob));
+      refresh();
+    }, 'image/jpeg', JPEG_QUALITY);
+
+    const setCropping = (cropping) => {
+      q('.body').classList.toggle('cropping', cropping);
+      q('.crop').textContent = cropping ? 'Done' : 'Adjust the crop';
+    };
+
+    const startCrop = () => {
+      const img = new Image();
+      view.replaceChildren(img);
+      img.onload = () => {
+        setCropping(true);
+        q('.crop').hidden = false;
+        label('image', 'Replace the screenshot');
+        cropper = new Cropper(img, { aspectRatio: 1, viewMode: 1, autoCropArea: 1, zoomable: false, background: false, responsive: false, data: cropData, ready: saveCrop, cropend: saveCrop });
+      };
+      img.onerror = () => {
+        view.replaceChildren();
+        q('.crop').hidden = true;
+        label('image', "That isn't an image, choose another");
+      };
+      img.src = source;
+    };
+
+    const finishCrop = () => {
+      if (!cropper) return;
+      const result = cropper.getCroppedCanvas({ width: CROP_SIZE, height: CROP_SIZE });
+      cropData = cropper.getData();
+      cropper.destroy();
+      cropper = null;
+      view.replaceChildren(result);
+      setCropping(false);
+    };
+
+    // Cropper's own resizing zooms the picture, so take the square off, refit the picture and put the square back
+    const resizeCrop = () => {
+      if (!cropper?.ready) return;
+      const data = cropper.getData();
+      cropper.clear();
+      cropper.render();
+      cropper.crop();
+      cropper.setData(data);
+    };
+
+    window.addEventListener('resize', resizeCrop);
+    field('image').addEventListener('change', () => {
+      const file = field('image').files[0];
+      if (!file) return;
+
+      source = URL.createObjectURL(file);
+      cropData = null;
+      dupe.image = null;
+      keepImage = false;
+      setThumb('');
+      startCrop();
+      refresh();
+    });
+    q('.crop').addEventListener('click', () => (cropper ? finishCrop() : startCrop()));
+    el.addEventListener('toggle', () => { if (!el.open) finishCrop(); });
+
+    field('file').addEventListener('change', () => {
+      const file = field('file').files[0];
+      if (!file) return;
+
+      const tooBig = file.size > MAX_DUPE_BYTES;
+      keepFile = false;
+      dupe.file = tooBig ? null : file;
+      label('file', tooBig ? `${file.name} is ${Math.ceil(file.size / 1024)} KB, choose one up to 200 KB` : file.name);
+      refresh();
+    });
+
+    q('.remove').addEventListener('click', () => {
+      if (published && !confirm(`Remove ${dupe.title()} from the pack?`)) return;
+      dupes = dupes.filter((other) => other !== dupe);
+      el.remove();
+      edited = true;
+      refresh();
+    });
+
+    if (published) {
+      for (const name of ['name', 'description', 'preview']) field(name).value = published[name] || '';
+
+      const img = new Image();
+      img.src = `${PACKS_RAW}/materials/acf_public_dupes/${loadedPack.packid}/${published.path}.jpg`;
+      view.append(img);
+      setThumb(img.src);
+      label('image', 'Replace the screenshot');
+      label('file', 'Replace the dupe file');
+      dupe.original = JSON.stringify(dupe.read());
     }
 
-    const destroyCropper = () => {
-      if (cropper) {
-        try { cropper.destroy(); } catch (_) { /* already gone */ }
-        cropper = null;
-      }
-    };
-    const revokeImageUrl = () => {
-      if (imageUrl) { URL.revokeObjectURL(imageUrl); imageUrl = null; }
-    };
-
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-
-      imageNamePill.textContent = file.name;
-      card._imageBlob = null;
-      card._keepImage = false;
-      cropSave.disabled = true;
-      destroyCropper();
-      revokeImageUrl();
-
-      imageUrl = URL.createObjectURL(file);
-      previewWrap.innerHTML = '';
-      const img = document.createElement('img');
-      img.style.maxWidth = '100%';
-      previewWrap.appendChild(img);
-
-      // Wait for both the image data and the Cropper library.
-      const imgLoaded = new Promise((res) => img.addEventListener('load', res, { once: true }));
-      img.src = imageUrl;
-
-      try {
-        await Promise.all([imgLoaded, cropperReady()]);
-        cropper = new Cropper(img, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
-        cropSave.disabled = false;
-        updateGenerateButtonState();
-      } catch (err) {
-        console.error('Failed to initialize crop tool', err);
-        setStatus('Failed to initialize crop tool — see console for details', '#d9534f');
-      }
-    });
-
-    cropSave.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      if (!cropper) { alert('Select an image first'); return; }
-      try {
-        const canvas = cropper.getCroppedCanvas({ width: CROP_SIZE, height: CROP_SIZE });
-        canvas.toBlob((blob) => {
-          card._imageBlob = blob;
-          const url = URL.createObjectURL(blob);
-          previewWrap.innerHTML = `<img src="${url}" width="128" height="128">`;
-          destroyCropper();
-          cropSave.disabled = true;
-          updateGenerateButtonState();
-        }, 'image/jpeg', JPEG_QUALITY);
-      } catch (err) {
-        console.error('Crop failed', err);
-        alert('Crop failed — see console for details');
-      }
-    });
-
-    packFileInput.addEventListener('change', () => {
-      const file = packFileInput.files?.[0];
-      if (!file) return;
-      card._keepFile = false;
-      if (file.size > MAX_DUPE_BYTES) {
-        card._dupeFile = null;
-        packFileInput.value = '';
-        packNamePill.textContent = 'No dupe file selected';
-        updateGenerateButtonState();
-        // Set after updateGenerateButtonState so the specific size error
-        // isn't overwritten by the generic "incomplete card" message.
-        setStatus(`"${file.name}" is ${(file.size / 1024).toFixed(0)}KB — dupe files must be under 200KB.`, '#d9534f');
-        return;
-      }
-      card._dupeFile = file;
-      packNamePill.textContent = file.name;
-      updateGenerateButtonState();
-    });
-
-    removeBtn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      revokeImageUrl();
-      destroyCropper();
-      card.remove();
-      renumberCards();
-      updateGenerateButtonState();
-    });
-
-    // Re-validate whenever any text/select field changes.
-    ['.dupe-name', '.dupe-type', '.dupe-mobility', '.dupe-weight', '.dupe-cost']
-      .forEach((sel) => q(sel).addEventListener('input', updateGenerateButtonState));
-
-    updateGenerateButtonState();
+    dupes.push(dupe);
+    dupeList.append(el);
+    return dupe;
   }
 
-  const renumberCards = () => {
-    Array.from(dupeList.children).forEach((card, i) => {
-      const legend = card.querySelector('legend');
-      if (legend) legend.textContent = `Dupe ${i + 1}`;
-    });
-  };
+  // ---- The whole form -----------------------------------------------------
+  function refresh() {
+    dupes.forEach((dupe) => dupe.refresh());
 
-  // ---- Published packs ----------------------------------------------------
+    const missing = [
+      !packNameInput.value.trim() && 'a pack name',
+      !authorInput.value.trim() && 'an author',
+      !dupes.length && 'at least one dupe',
+      ...dupes.map((dupe) => dupe.missing().length && `${dupe.title()}: ${dupe.missing().join(', ')}`),
+    ].filter(Boolean);
+
+    missingEl.hidden = !missing.length;
+    missingEl.innerText = `Still needed:\n${missing.join('\n')}`;
+    sendBtns.forEach((button) => { button.disabled = missing.length > 0; });
+  }
+
+  // Starts over with a published pack, or an empty one
+  function start(pack) {
+    if (edited && !confirm('This replaces everything you entered. Continue?')) {
+      packSelect.value = loadedPack ? packs.indexOf(loadedPack) : '';
+      return;
+    }
+
+    loadedPack = pack;
+    packNameInput.value = pack?.name || '';
+    authorInput.value = pack?.author || '';
+    contactInput.value = pack?.contact || '';
+    packSelect.value = pack ? packs.indexOf(pack) : '';
+    newPackBtn.classList.toggle('chosen', !pack);
+    packSelect.parentElement.classList.toggle('chosen', Boolean(pack));
+
+    dupes = [];
+    dupeList.replaceChildren();
+    (pack ? pack.dupes : [undefined]).forEach((dupe) => createDupe(dupe));
+    if (dupes.length === 1) dupes[0].el.open = true;
+
+    edited = false;
+    byId('form').hidden = false;
+    setStatus('');
+    refresh();
+  }
+
   async function listPacks() {
     const getJson = async (url) => {
       const res = await fetch(url);
@@ -335,91 +266,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const folders = (await getJson(PACKS_API)).filter((entry) => entry.type === 'dir');
-      const packs = await Promise.all(folders.map((f) => getJson(`${PACKS_RAW}/data_static/acf_public_dupes/${f.name}/pack.json`)));
-
-      packSelect.replaceChildren(...packs.map((pack, i) => new Option(`${pack.name} by ${pack.author}`, i)));
-      loadBtn.disabled = false;
-      loadBtn.addEventListener('click', (e) => { e.preventDefault(); loadPack(packs[packSelect.value]); });
+      packs = await Promise.all(folders.map((f) => getJson(`${PACKS_RAW}/data_static/acf_public_dupes/${f.name}/pack.json`)));
+      packSelect.replaceChildren(new Option('Choose your pack...', ''), ...packs.map((pack, i) => new Option(`${pack.name} by ${pack.author}`, i)));
+      packSelect.disabled = false;
     } catch (err) {
       console.error('Failed to list the published packs', err);
-      packSelect.replaceChildren(new Option('Could not reach GitHub, try again later'));
+      packSelect.replaceChildren(new Option("Can't reach GitHub, try again later", ''));
     }
   }
 
-  function loadPack(pack) {
-    if (edited && !confirm('This replaces everything you entered. Continue?')) return;
-
-    loadedPack = pack;
-    packNameInput.value = pack.name;
-    authorInput.value = pack.author;
-    contactInput.value = pack.contact;
-
-    dupeList.querySelectorAll('.remove-dupe').forEach((button) => button.click());
-    pack.dupes.forEach(addDupeCard);
-
-    edited = false;
-    setStatus(`Loaded ${pack.name}. The zip will update this pack. Refresh the page to start a new one.`);
-  }
-
   // ---- ZIP generation -----------------------------------------------------
-  async function generateZip() {
-    setStatus('Generating...');
-
-    const packName = packNameInput.value.trim() || 'pack';
+  async function downloadZip() {
+    const packName = flatten(packNameInput.value);
     const packId = loadedPack?.packid || pathSafe(packName) || 'pack';
     const zip = new JSZip();
 
-    const dupes = Array.from(dupeList.children).map((card, i) => {
-      const d = readCard(card);
-      const dupePath = d.path || pathSafe(d.name) || `${packId}_dupe${i + 1}`;
-      const imgName = `${dupePath}.jpg`;
-      const dupeFileName = `${dupePath}.txt`;
-
-      if (d.imageBlob) zip.file(`images/${imgName}`, d.imageBlob);
-      if (d.dupeFile) zip.file(`dupes/${dupeFileName}`, d.dupeFile);
-
-      return {
-        path: dupePath,
-        name: flatten(d.name),
-        type: d.type,
-        mobility: d.mobility,
-        description: normalizeNewlines(d.notes),
-        measured: { cost: Number.parseFloat(d.cost), weight: Math.round(d.weight * 1000) }, // Packs use kilograms
-      };
+    const rows = dupes.map((dupe, i) => {
+      const data = dupe.read();
+      const path = dupe.path || pathSafe(data.name) || `${packId}_dupe${i + 1}`;
+      if (dupe.image) zip.file(`images/${path}.jpg`, dupe.image);
+      if (dupe.file) zip.file(`dupes/${path}.txt`, dupe.file);
+      return { path, ...data };
     });
 
-    const pack = { packid: packId, name: flatten(packName), author: flatten(authorInput.value), contact: flatten(contactInput.value), dupes };
-    if (loadedPack) pack.removed = loadedPack.dupes.map((d) => d.path).filter((path) => !dupes.some((d) => d.path === path));
+    const pack = { packid: packId, name: packName, author: flatten(authorInput.value), contact: flatten(contactInput.value), dupes: rows };
+    if (loadedPack) pack.removed = loadedPack.dupes.map((d) => d.path).filter((path) => !rows.some((row) => row.path === path));
     zip.file('pack.json', JSON.stringify(pack, null, '\t') + '\n');
 
-    const content = await zip.generateAsync({ type: 'blob' });
-    const url = URL.createObjectURL(content);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${packId}_submission.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const url = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${packId}_submission.zip`;
+    link.click();
     URL.revokeObjectURL(url);
 
-    setStatus('Done — download started.');
+    edited = false;
+    return link.download;
   }
 
   // ---- Wire up ------------------------------------------------------------
-  addBtn.addEventListener('click', (e) => { e.preventDefault(); addDupeCard(); });
-  generateBtn.addEventListener('click', (e) => { e.preventDefault(); generateZip(); });
-  submitBtn.addEventListener('click', async (e) => {
-    e.preventDefault();
+  newPackBtn.addEventListener('click', () => start(null));
+  packSelect.addEventListener('change', () => { if (packSelect.value) start(packs[packSelect.value]); });
+  byId('add-dupe').addEventListener('click', () => {
+    createDupe().el.open = true;
+    refresh();
+  });
+
+  byId('generate').addEventListener('click', async () => {
+    setStatus(`Downloaded ${await downloadZip()}. Post it in community-resources on Discord.`);
+  });
+  byId('submit-github').addEventListener('click', async () => {
     // ACF-3's dupe-submission.yml looks for this title
     const issue = new URLSearchParams({ title: `[Dupe Submission] ${packNameInput.value.trim()}`, body: ISSUE_TEXT });
     window.open(`${NEW_ISSUE}?${issue}`, '_blank', 'noopener');
-    await generateZip();
-    setStatus('Now drag the downloaded zip into the GitHub issue that opened, then submit the issue.');
+    setStatus(`Downloaded ${await downloadZip()}. Now drag it into the GitHub issue that opened, then submit the issue.`);
   });
-  [packNameInput, authorInput].forEach((el) => el.addEventListener('input', updateGenerateButtonState));
 
-  document.getElementById('dupe-submitter').addEventListener('change', (e) => { edited = edited || e.target !== packSelect; });
+  byId('form').addEventListener('input', () => {
+    edited = true;
+    setStatus('');
+    refresh();
+  });
+  window.addEventListener('beforeunload', (e) => { if (edited) e.preventDefault(); });
 
-  addDupeCard();
   listPacks();
 });
