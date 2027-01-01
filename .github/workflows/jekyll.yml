@@ -3,17 +3,23 @@ name: Build and Deploy Jekyll
 on:
   push:
     branches: ["main"]
+  workflow_run:
+    workflows: ["Build Ponders"]
+    types: [completed]
+    branches: ["main"]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -34,6 +40,21 @@ jobs:
       - name: Install dependencies
         run: bundle install --jobs 4 --retry 3
 
+      # A broken build never gets this far, so the site keeps the ponders that worked
+      - name: Get the last good ponders
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh run list --workflow ponder.yml --branch main --status success --limit 1 --json databaseId --jq '.[].databaseId')"
+
+          if ! gh run download "$run" --name ponders --dir ponder; then
+            echo "::error::There are no built ponders to publish. Run the Build Ponders workflow, and the site follows."
+            exit 1
+          fi
+
+          mkdir -p _data
+          cp ponder/index.json _data/ponders.json
+
       - name: Build site
         run: bundle exec jekyll build
 
@@ -43,6 +64,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency: pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

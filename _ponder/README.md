@@ -10,6 +10,8 @@ npm run pack -- acf.
 ```
 `fetch` gets the addons and the stock Lua from GitHub. `pack` plays every storyboard whose name has the given text to see what it uses, stops if one has errors, then writes `dist/`, which is everything a site has to host. If Garry's Mod isn't in Steam's default folder, set `GAME` to its `garrysmod` folder. Repositories and branches are in `tools/config.mjs`.
 
+`npm run posters` adds a still of each, drawn by Chrome. Set `CHROME` if it isn't found.
+
 `npm run serve`, then http://127.0.0.1:8123/dist/embed.html?board=acf.tankbasics.weapons
 
 ## Using it
@@ -27,11 +29,16 @@ npm run pack -- acf.
 
 Any number can be on a page, one plays at a time. `posters/<board>.webp` is its still, if there is one.
 
-For the wiki, `web/ponder.html` goes in `_includes/`. The address in it is where `dist/` is hosted.
+In the wiki, `dist/` is hosted at `/ponder/` and `_includes/ponder.html` adds a player.
 ```
 {% include ponder.html board="acf.tankbasics.weapons" loop=true no_controls=true %}
 ```
 Where only frames are allowed, `embed.html` takes the same names: `embed.html?board=acf.tankbasics.weapons&loop&no-ui`
+
+## On the wiki
+`ponder.yml` builds this when ACF-3, Ponder or the player change, and every night. `jekyll.yml` puts the last good build on the site, and `docs/acf_tutorials.md` lists whatever is in it.
+
+To see it locally, copy `dist/` to `ponder/` and `dist/index.json` to `_data/ponders.json` in the wiki's folder, then run Jekyll.
 
 ## Layout
 - `fonts/` Roboto, which the dedicated server doesn't have

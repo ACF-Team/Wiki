@@ -1,0 +1,2 @@
+<script type="module" src="{{ '/ponder/ponder.js' | relative_url }}"></script>
+<div style="max-width: 60rem"><ponder-player board="{{ include.board }}"{% if include.loop %} loop{% endif %}{% if include.no_ui %} no-ui{% endif %}{% if include.no_controls %} no-controls{% endif %}{% if include.back %} back{% endif %}></ponder-player></div>

@@ -16,13 +16,14 @@ const [filter = '', part] = process.argv.slice(2), OUT = fileURLToPath(new URL('
 if (part) { // Plays its share and prints what they used
   const { vm, mount, renderer, heard, exists } = await headless(); await vm.run(PLAY)
   const boot = [...mount.used], had = new Set(boot), boards = {}, all = vm.ctx.Boards().split('\n').filter(b => b.includes(filter))
-  await vm.run('function BoardName(id) local s = Ponder.API.GetStoryboard(id) return language.GetPhrase(s.PlaybackName or s.MenuName or s.Name) end')
+  await vm.run(`function BoardInfo(id) local s = Ponder.API.GetStoryboard(id) local c = Ponder.API.RegisteredAddonCategories[s.AddonName][s.CategoryName] local say = language.GetPhrase
+   return table.concat({say(s.PlaybackName or s.MenuName or s.Name), say(s.Description or ""), say(c.Name), say(c.Description or ""), c.Order or 0, s.IndexOrder or 0}, "\\1") end`)
   for (const [i, b] of all.entries()) {
     if (i % JOBS !== +part) continue
     mount.used.clear(); heard.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget()
-    const r = vm.ctx.Play(b, 1 / 10); boards[b] = { files: [...mount.used].filter(k => !had.has(k)), heard: [...heard], length: +/([\d.]+)s of story/.exec(r)[1], name: vm.ctx.BoardName(b), bad: /finished, 0 errors/.test(r) ? '' : r }
+    const r = vm.ctx.Play(b, 1 / 10); boards[b] = { files: [...mount.used].filter(k => !had.has(k)), heard: [...heard], length: +/([\d.]+)s of story/.exec(r)[1], info: vm.ctx.BoardInfo(b).split('\x01'), bad: /finished, 0 errors/.test(r) ? '' : r }
   }
-  if (part === '0') { mount.used.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget(); await vm.run('VisitIndex()'); boards.index = { files: [...mount.used].filter(k => !had.has(k)), heard: [], length: 0, name: 'Ponder', bad: vm.ctx.ERRORCOUNT ? vm.report(3) : '' } }
+  if (part === '0') { mount.used.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget(); await vm.run('VisitIndex()'); boards.index = { files: [...mount.used].filter(k => !had.has(k)), heard: [], length: 0, info: ['Ponder'], bad: vm.ctx.ERRORCOUNT ? vm.report(3) : '' } }
   fs.writeFileSync(`${OUT}part-${part}.json`, JSON.stringify({ boot, exists: [...exists], boards })); process.exit(0)
 }
 fs.mkdirSync(OUT + 'files', { recursive: true }); fs.mkdirSync(OUT + 'boards', { recursive: true })
@@ -53,9 +54,10 @@ const pack = (file, keys, extra) => {
 const scriptsFor = h => Object.fromEntries([...h].filter(n => scripts[n]).map(n => [n, scripts[n]])), index = {}
 // The game's file list is long, so only what was asked about is known to exist
 pack('core.pack', core, { phrases, engine: ENGINE, exists: [...exists].filter(k => !core.has(k)) })
-for (const [b, u] of used) { const size = pack(`boards/${b}.pack`, [...u.files].filter(k => !core.has(k)), { scripts: scriptsFor(u.heard) }); index[b] = { name: u.name, length: u.length, size } }
-index[''] = { core: sizes['core.pack'][0] + sizes['core.pack'][1] }
-fs.writeFileSync(OUT + 'index.json', JSON.stringify(index))
+for (const [b, u] of used) { const size = pack(`boards/${b}.pack`, [...u.files].filter(k => !core.has(k)), { scripts: scriptsFor(u.heard) }); const [name, description, category, about, place, order] = u.info; index[b] = { name, description, category, about, length: u.length, size, place: [+place || 0, +order || 0] } }
+// In the order Ponder's own lists have them
+const order = Object.entries(index).sort(([, { place: a, name: n }], [, { place: b, name: m }]) => b[0] - a[0] || b[1] - a[1] || (n < m ? -1 : 1)); for (const [, b] of order) delete b.place
+fs.writeFileSync(OUT + 'index.json', JSON.stringify({ '': { core: sizes['core.pack'][0] + sizes['core.pack'][1] }, ...Object.fromEntries(order) }))
 for (const f of fs.readdirSync(OUT + 'files')) if (!written.has(f)) fs.unlinkSync(OUT + 'files/' + f)
 await build()
 fs.copyFileSync(new URL('../node_modules/wasmoon-lua5.1/dist/liblua5.1.wasm', import.meta.url), OUT + 'lua.wasm')

@@ -1,8 +1,10 @@
 name: Build Ponders
 
-# Only builds them for now, nothing is published
+# ACF-3 and Ponder start it when their dev branch changes, jekyll.yml then puts the result on the site
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
   push:
     branches: ["main"]
     paths:
@@ -11,6 +13,9 @@ on:
 
 permissions:
   contents: read
+
+# Of several pushes in a row, only the last one waits for its turn
+concurrency: ponders
 
 jobs:
   build:
@@ -59,9 +64,15 @@ jobs:
           GAME: ${{ runner.temp }}/gmod/garrysmod
         run: npm run pack -- acf.
 
+      # A tutorial without a still only has a plain cover
+      - name: Draw a still of each
+        working-directory: _ponder
+        continue-on-error: true
+        run: npm run posters
+
       - name: Upload the result
         uses: actions/upload-artifact@v7
         with:
           name: ponders
           path: _ponder/dist
-          retention-days: 7
+          retention-days: 90

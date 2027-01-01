@@ -8,6 +8,11 @@
 
 _site/
 
+# The built ponders, see _ponder/README.md
+
+/ponder/
+_data/ponders.json
+
 # Jekyll cache
 
 .jekyll-cache/
