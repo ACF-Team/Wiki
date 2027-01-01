@@ -44,10 +44,10 @@ jobs:
       - name: Get the last good ponders
         env:
           GH_TOKEN: ${{ github.token }}
-          # The build that started this, GitHub's list can still be missing it. Empty after a push
+          # The build that started this, empty after a push. GitHub's own filter for successful ones can miss the newest for a long time
           BUILT: ${{ github.event.workflow_run.id }}
         run: |
-          run="${BUILT:-$(gh run list --workflow ponder.yml --branch main --status success --limit 1 --json databaseId --jq '.[].databaseId')}"
+          run="${BUILT:-$(gh run list --workflow ponder.yml --branch main --limit 50 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')}"
 
           if ! gh run download "$run" --name ponders --dir ponder; then
             echo "::error::There are no built ponders to publish. Run the Build Ponders workflow, and the site follows."
