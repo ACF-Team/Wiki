@@ -21,12 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const PACK_NAME_MAX = 15;
   const MAX_DUPE_BYTES = 200 * 1024;
   const PACKS_API = 'https://api.github.com/repos/ACF-Team/ACF-3/contents/data_static/acf_public_dupes?ref=dev';
+  const NEW_ISSUE = 'https://github.com/ACF-Team/ACF-3/issues/new?template=dupe_submission.md&title=';
   const PACKS_RAW = 'https://raw.githubusercontent.com/ACF-Team/ACF-3/dev';
 
   // ---- Element refs -------------------------------------------------------
   const dupeList = document.getElementById('dupe-list');
   const addBtn = document.getElementById('add-dupe');
   const generateBtn = document.getElementById('generate');
+  const submitBtn = document.getElementById('submit-github');
   const statusEl = document.getElementById('status');
   const packNameInput = document.getElementById('pack-name');
   const authorInput = document.getElementById('author');
@@ -84,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const cardsComplete = cards.length > 0 && cards.every((c) => cardIsComplete(readCard(c)));
     const allComplete = packNameValid && author && cardsComplete;
-    generateBtn.disabled = !allComplete;
+    generateBtn.disabled = submitBtn.disabled = !allComplete;
 
     const cardRules = `Each dupe requires name, type, mobility, weight (tons ${WEIGHT.min}-${WEIGHT.max}), ` +
       `cost (pts ${COST.min}-${COST.max}), a cropped screenshot and a dupe file. ` +
@@ -384,6 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const pack = { packid: packId, name: flatten(packName), author: flatten(authorInput.value), contact: flatten(contactInput.value), dupes };
+    if (loadedPack) pack.removed = loadedPack.dupes.map((d) => d.path).filter((path) => !dupes.some((d) => d.path === path));
     zip.file('pack.json', JSON.stringify(pack, null, '\t') + '\n');
 
     const content = await zip.generateAsync({ type: 'blob' });
@@ -402,11 +405,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---- Wire up ------------------------------------------------------------
   addBtn.addEventListener('click', (e) => { e.preventDefault(); addDupeCard(); });
   generateBtn.addEventListener('click', (e) => { e.preventDefault(); generateZip(); });
+  submitBtn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    window.open(NEW_ISSUE + encodeURIComponent(`[Dupe Submission] ${packNameInput.value.trim()}`), '_blank', 'noopener');
+    await generateZip();
+    setStatus('Now drag the downloaded zip into the GitHub issue that opened, then submit the issue.');
+  });
   [packNameInput, authorInput].forEach((el) => el.addEventListener('input', updateGenerateButtonState));
 
   document.getElementById('dupe-submitter').addEventListener('change', (e) => { edited = edited || e.target !== packSelect; });
 
   addDupeCard();
-  generateBtn.disabled = true;
   listPacks();
 });

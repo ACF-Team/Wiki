@@ -29,10 +29,10 @@ Some options have a "Fix" button available, which will attempt to fix the issue.
 ## Dupe pack submission tool
 
 {: .notice}
-> Nothing you submit leaves your browser. Save your progress elsewhere.
+> Nothing leaves your browser until you submit the zip yourself. Save your progress elsewhere.
 >
 > Fill in the information as instructed. To submit either:
-> - Make a PR with a similar structure to the other dupes
+> - Click "Submit on GitHub", then drag the downloaded zip into the issue that opens. This makes the PR for you, and needs a GitHub account.
 > - Submit in the `community-resources` channel with this zip.
 >
 > Updating a pack you already submitted? Load it below, then change only what's different.
@@ -59,6 +59,7 @@ Some options have a "Fix" button available, which will attempt to fix the issue.
 
   <div style="margin-top:1em;">
     <button id="generate">Download ZIP</button>
+    <button id="submit-github">Submit on GitHub</button>
   </div>
 
   <p id="status" style="margin-top:.5em;color:green;"></p>
