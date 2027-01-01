@@ -1,2 +1,2 @@
-<script type="module" src="{{ '/ponder/ponder.js' | relative_url }}"></script>
+<script type="module" src="{{ '/ponder/ponder.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <div style="max-width: calc((100vh - 14rem) * 16 / 9)"><ponder-player{% if include.board %} board="{{ include.board }}"{% endif %}{% if include.addon %} addon="{{ include.addon }}"{% endif %}{% if include.autoplay %} autoplay{% endif %}{% if include.loop %} loop{% endif %}{% if include.no_ui %} no-ui{% endif %}{% if include.no_controls %} no-controls{% endif %}{% if include.back %} back{% endif %}></ponder-player></div>

@@ -7,8 +7,9 @@ import { readPack } from './pack.js'
 
 const WIDTH = 1920, HEIGHT = 1080, BUTTONS = [107, 109, 108]
 
+// Asks if a file changed, or browsers mix old and new ones for a while after an update. Those in files/ are named after their contents
 async function bytes(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`)
+  const r = await fetch(url, { cache: url.includes('/files/') ? 'default' : 'no-cache' }); if (!r.ok) throw new Error(`${url}: ${r.status}`)
   const b = new Uint8Array(await r.arrayBuffer())
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b // Some servers unzip it themselves
   return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())

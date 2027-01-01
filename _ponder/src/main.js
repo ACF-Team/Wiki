@@ -1,7 +1,7 @@
 // <ponder-player board="acf.tankbasics.weapons" loop no-ui no-controls back></ponder-player>
 import { Runtime } from './runtime.js'
 
-const base = new URL('.', import.meta.url).href, runtime = new Runtime(base), index = fetch(new URL('index.json', base)).then(r => r.json()), hosts = new Set()
+const base = new URL('.', import.meta.url).href, runtime = new Runtime(base), index = fetch(new URL('index.json', base), { cache: 'no-cache' }).then(r => r.json()), hosts = new Set()
 const ICON = { play: 'M8 5v14l11-7z', expand: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' }, svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`
 const STYLE = `:host{display:block;position:relative;aspect-ratio:16/9;background:#10141c;overflow:hidden;font:16px/1.3 Tahoma,Verdana,sans-serif;color:#e6eaf2;margin:1rem 0}
 :host([hidden]){display:none} *{box-sizing:border-box} .stage,.cover{position:absolute;inset:0} canvas{width:100%;height:100%;object-fit:contain;display:block;touch-action:none}
