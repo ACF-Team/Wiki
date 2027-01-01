@@ -120,9 +120,17 @@ end
 local function textSize(n) local w, h = 0, 0 local _, lh = FontSize(n.font, "A") for _, l in ipairs(lines(n)) do w = max(w, (FontSize(n.font, l))) h = h + lh end return w, h, lh end
 function P:GetTextSize() return textSize(G(self)) end function P:GetContentSize() local n = G(self) if n.class == "Label" or n.class == "TextEntry" or n.class == "RichText" or n.class == "URLLabel" then local w, h = textSize(n) return w + n.ix, h + n.iy end return self:ChildrenSize() end function P:SizeToContents() local w, h = self:GetContentSize() self:SetSize(w, h) end
 function P:SetExpensiveShadow(d, c) local n = G(self) n.shadow, n.shadowc = d, c end
+-- A label's text that's too wide ends in dots
+local function fit(n, l, lw)
+	local room = n.w - n.ix if n.class ~= "Label" or n.wrap or lw <= room + 1 or room <= 0 then return l, lw end
+	if n.cutl ~= l or n.cutw ~= room or n.cutf ~= n.font then
+		n.cutl, n.cutw, n.cutf = l, room, n.font local s = l repeat s = s:gsub("[^\128-\191][\128-\191]*$", "") until s == "" or FontSize(n.font, s .. "...") <= room n.cut = s .. "..."
+	end
+	return n.cut, (FontSize(n.font, n.cut))
+end
 local function drawText(n, ox, oy)
 	local w, h, lh = textSize(n) local a = n.align local col = (a - 1) % 3 local row = floor((a - 1) / 3) local y = oy + (row == 2 and n.iy or row == 1 and (n.h - h) / 2 or n.h - h - n.iy)
-	for _, l in ipairs(lines(n)) do local lw = FontSize(n.font, l) local x = ox + (col == 0 and n.ix or col == 1 and (n.w - lw) / 2 + n.ix / 2 or n.w - lw - n.ix) if n.shadow and n.shadow > 0 and n.shadowc then local c = n.shadowc g_text(n.font:lower(), l, floor(x) + n.shadow, floor(y) + n.shadow, c.r, c.g, c.b, c.a or 255) end g_text(n.font:lower(), l, floor(x), floor(y), n.fg[1], n.fg[2], n.fg[3], n.fg[4]) y = y + lh end
+	for _, l in ipairs(lines(n)) do local lw = FontSize(n.font, l) l, lw = fit(n, l, lw) local x = ox + (col == 0 and n.ix or col == 1 and (n.w - lw) / 2 + n.ix / 2 or n.w - lw - n.ix) if n.shadow and n.shadow > 0 and n.shadowc then local c = n.shadowc g_text(n.font:lower(), l, floor(x) + n.shadow, floor(y) + n.shadow, c.r, c.g, c.b, c.a or 255) end g_text(n.font:lower(), l, floor(x), floor(y), n.fg[1], n.fg[2], n.fg[3], n.fg[4]) y = y + lh end
 end
 -- TextEntry and RichText
 function P:SetCaretPos(i) G(self).caret = i end function P:GetCaretPos() return G(self).caret or 0 end function P:SelectAll() end P.SelectAllText, P.SelectAllOnFocus, P.SetSelectAllOnFocus, P.SelectNone, P.GotoTextEnd, P.GotoTextStart, P.ResetAllFades, P.SetToFullHeight, P.InsertFade, P.SelectText, P.SetUnderlineFont = P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll, P.SelectAll
