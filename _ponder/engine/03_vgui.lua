@@ -14,7 +14,7 @@ local World
 local function call(p, f, ...) local fn = p[f] if fn then return select(2, ProtectedCall(fn, p, ...)) end end
 local function newPanel(class, parent, name)
 	Order = Order + 1
-	local n = {class = class, name = name, kids = {}, x = 0, y = 0, w = 64, h = 24, vis = true, z = 0, ord = Order, dock = 0, ml = 0, mt = 0, mr = 0, mb = 0, pl = 0, pt = 0, pr = 0, pb = 0, dirty = true, mouse = true, kb = class == "EditablePanel" or class == "TextEntry", alpha = 255, text = "", font = "DermaDefault", align = 4, ix = 0, iy = 0, fg = {255, 255, 255, 255}, bg = {0, 0, 0, 0}, pbg = true, enabled = true}
+	local n = {class = class, name = name, kids = {}, x = 0, y = 0, w = 64, h = class == "ModelImage" and 64 or 24, vis = true, z = 0, ord = Order, dock = 0, ml = 0, mt = 0, mr = 0, mb = 0, pl = 0, pt = 0, pr = 0, pb = 0, dirty = true, mouse = true, kb = class == "EditablePanel" or class == "TextEntry", alpha = 255, text = "", font = "DermaDefault", align = 4, ix = 0, iy = 0, fg = {255, 255, 255, 255}, bg = {0, 0, 0, 0}, pbg = true, enabled = true}
 	local p = setmt({[N] = n}, P) n.p = p All[p] = true
 	return p, n
 end
