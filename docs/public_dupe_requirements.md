@@ -34,12 +34,20 @@ Some options have a "Fix" button available, which will attempt to fix the issue.
 > Fill in the information as instructed. To submit either:
 > - Make a PR with a similar structure to the other dupes
 > - Submit in the `community-resources` channel with this zip.
+>
+> Updating a pack you already submitted? Load it below, then change only what's different.
 
 <!-- Cropper CSS and local submitter CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.css">
 <link rel="stylesheet" href="{{ '/assets/css/dupe_submitter.css' | relative_url }}">
 
 <div id="dupe-submitter">
+  <h2>Update a published pack</h2>
+  <div class="upload-row">
+    <select id="load-pack" aria-label="Published pack"><option>Loading packs...</option></select>
+    <button id="load-pack-button" disabled>Load Pack</button>
+  </div>
+
   <h2>Pack Information</h2>
   <label>Pack name: <input id="pack-name" type="text" maxlength="15"></label>
   <label>Author: <input id="author" type="text"></label>
