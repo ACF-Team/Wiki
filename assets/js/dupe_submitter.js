@@ -21,7 +21,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const PACK_NAME_MAX = 15;
   const MAX_DUPE_BYTES = 200 * 1024;
   const PACKS_API = 'https://api.github.com/repos/ACF-Team/ACF-3/contents/data_static/acf_public_dupes?ref=dev';
-  const NEW_ISSUE = 'https://github.com/ACF-Team/ACF-3/issues/new?template=dupe_submission.md&title=';
+  const NEW_ISSUE = 'https://github.com/ACF-Team/ACF-3/issues/new';
+  const ISSUE_TEXT = 'Replace this line by dragging the downloaded zip in here. Once the upload is done, submit the issue.\n\n' +
+    'A pull request with your dupes is opened for you within a few minutes, or you get a reply if something is wrong. ' +
+    'Your GitHub name is saved with the pack, so that only you can update it this way.';
   const PACKS_RAW = 'https://raw.githubusercontent.com/ACF-Team/ACF-3/dev';
 
   // ---- Element refs -------------------------------------------------------
@@ -407,7 +410,9 @@ document.addEventListener('DOMContentLoaded', () => {
   generateBtn.addEventListener('click', (e) => { e.preventDefault(); generateZip(); });
   submitBtn.addEventListener('click', async (e) => {
     e.preventDefault();
-    window.open(NEW_ISSUE + encodeURIComponent(`[Dupe Submission] ${packNameInput.value.trim()}`), '_blank', 'noopener');
+    // ACF-3's dupe-submission.yml looks for this title
+    const issue = new URLSearchParams({ title: `[Dupe Submission] ${packNameInput.value.trim()}`, body: ISSUE_TEXT });
+    window.open(`${NEW_ISSUE}?${issue}`, '_blank', 'noopener');
     await generateZip();
     setStatus('Now drag the downloaded zip into the GitHub issue that opened, then submit the issue.');
   });
