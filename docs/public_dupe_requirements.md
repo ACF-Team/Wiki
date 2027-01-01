@@ -18,12 +18,14 @@ Share your vehicles in ACF's public dupe browser, so everyone can spawn them fro
     </button>
     <label class="choice">
       <strong>Update a pack</strong>
+      <span>Select an existing pack to edit</span>
       <select id="load-pack" disabled><option value="">Loading packs...</option></select>
     </label>
   </div>
 
   <div id="form" hidden>
     <h2>1. Your pack</h2>
+    <p>Already have a pack? Update it and add your new dupes there, unless you have a good reason to make another one.</p>
     <div class="fields">
       <label>Pack name <input id="pack-name" type="text" maxlength="15"></label>
       <label>Author <input id="author" type="text"></label>
