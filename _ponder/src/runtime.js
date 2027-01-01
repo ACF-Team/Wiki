@@ -71,8 +71,8 @@ export class Runtime {
   input() {
     const c = this.canvas, at = e => { const r = c.getBoundingClientRect(), s = Math.min(r.width / WIDTH, r.height / HEIGHT); return [(e.clientX - r.left - (r.width - WIDTH * s) / 2) / s, (e.clientY - r.top - (r.height - HEIGHT * s) / 2) / s] }
     const move = e => { this.move(...at(e)); c.style.cursor = this.cursor() }
-    c.addEventListener('pointermove', move); c.addEventListener('pointerdown', e => { if (e.button > 2) return; move(e); c.setPointerCapture(e.pointerId); this.button(BUTTONS[e.button], true); e.preventDefault() })
-    c.addEventListener('pointerup', e => { if (e.button > 2) return; move(e); this.button(BUTTONS[e.button], false); if (e.pointerType === 'touch') this.move(-1, -1) }); c.addEventListener('pointerleave', () => this.move(-1, -1)); c.addEventListener('contextmenu', e => e.preventDefault())
+    c.addEventListener('pointermove', move); c.addEventListener('pointerdown', e => { this.sounds.wake(); if (e.button > 2) return; move(e); c.setPointerCapture(e.pointerId); this.button(BUTTONS[e.button], true); e.preventDefault() })
+    c.addEventListener('pointerup', e => { this.sounds.wake(); if (e.button > 2) return; move(e); this.button(BUTTONS[e.button], false); if (e.pointerType === 'touch') this.move(-1, -1) }); c.addEventListener('pointerleave', () => this.move(-1, -1)); c.addEventListener('contextmenu', e => e.preventDefault())
     c.addEventListener('wheel', e => { if (this.wheel(e.deltaY < 0 ? 1 : -1)) e.preventDefault() }, { passive: false })
   }
 }

@@ -23,6 +23,7 @@ npm run pack -- acf.
 |---|---|
 | `board` | The storyboard. Without it, Ponder's index |
 | `addon` | Without `board`, starts at this addon's categories instead of the list of addons |
+| `autoplay` | Loads with the page instead of waiting for a click |
 | `loop` | Starts over a second after it ends |
 | `no-ui` | No title. With `no-controls` only the scene is left |
 | `no-controls` | No buttons or progress bar. Clicking the scene pauses |

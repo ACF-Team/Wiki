@@ -6,9 +6,9 @@ nav_order: 3
 # ACF Tutorials
 
 {% if site.data.ponders -%}
-These are ACF's in-game [Ponder]({{ site.baseurl }}/docs/ponder.html) tutorials, and they stay up to date with the addon by themselves. Press play, then pick a category and a tutorial.
+These are ACF's in-game [Ponder]({{ site.baseurl }}/docs/ponder.html) tutorials, and they stay up to date with the addon by themselves. Pick a category, then a tutorial.
 
-{% include ponder.html addon="acf" %}
+{% include ponder.html addon="acf" autoplay=true %}
 
 What's in there:
 {% comment %} From the built ponders, so search finds them by name. See _ponder/README.md {% endcomment %}
