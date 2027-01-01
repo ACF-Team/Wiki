@@ -6,9 +6,9 @@ Needs Node 22, Git and an installed Garry's Mod, or its dedicated server.
 ```
 npm install
 npm run fetch
-npm run pack -- acf.
+npm run pack -- acf.,improved_clipping.,precision_align.
 ```
-`fetch` gets the addons and the stock Lua from GitHub. `pack` plays every storyboard whose name has the given text to see what it uses, stops if one has errors, then writes `dist/`, which is everything a site has to host. If Garry's Mod isn't in Steam's default folder, set `GAME` to its `garrysmod` folder. Repositories and branches are in `tools/config.mjs`.
+`fetch` gets the addons and the stock Lua from GitHub. `pack` plays every storyboard of the given addons to see what it uses, stops if one has errors, then writes `dist/`, which is everything a site has to host. If Garry's Mod isn't in Steam's default folder, set `GAME` to its `garrysmod` folder. Repositories and branches are in `tools/config.mjs`.
 
 `npm run posters` adds a still of each, drawn by Chrome. Set `CHROME` if it isn't found.
 
@@ -38,7 +38,9 @@ In the wiki, `dist/` is hosted at `/ponder/` and `_includes/ponder.html` adds a 
 Where only frames are allowed, `embed.html` takes the same names: `embed.html?board=acf.tankbasics.weapons&loop&no-ui`
 
 ## On the wiki
-`ponder.yml` builds this when ACF-3, Ponder or the player change, and every night. `jekyll.yml` puts the last good build on the site, and `docs/acf_tutorials.md` opens ACF's categories in one.
+`ponder.yml` builds this when ACF-3, Ponder or the player change, and every night. `jekyll.yml` puts the last good build on the site, and `docs/acf_tutorials.md` opens ACF's categories in one, `docs/all_tutorials.md` the list of addons.
+
+To add an addon, put its repository in `tools/config.mjs` and its name in `ponder.yml`'s `pack` command.
 
 To see it locally, copy `dist/` to `ponder/` and `dist/index.json` to `_data/ponders.json` in the wiki's folder, then run Jekyll.
 

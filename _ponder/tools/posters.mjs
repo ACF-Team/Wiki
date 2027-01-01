@@ -19,10 +19,11 @@ for (const id of boards) {
     return window.still()
   }, id))
 }
-// The menu, of the first addon packed
-save('index', await page.evaluate(async addon => {
+// The menus, of all addons and of each
+const addons = [...new Set(boards.map(b => b.split('.')[0]))]
+for (const addon of ['', ...addons]) save(addon ? 'index.' + addon : 'index', await page.evaluate(async addon => {
   const { runtime } = window.ponder, player = document.querySelector('ponder-player'); player.setAttribute('addon', addon); await runtime.open('index', player); runtime.visible = false
   for (let i = 0; i < 12; i++) runtime.step(0.1)
   return window.still()
-}, boards[0].split('.')[0]))
-console.log(boards.length + 1, 'posters'); await browser.close(); server.close(); process.exit(0)
+}, addon))
+console.log(boards.length + addons.length + 1, 'posters'); await browser.close(); server.close(); process.exit(0)

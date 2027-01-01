@@ -38,7 +38,7 @@ export class Runtime {
     const names = [...core.files.map(f => f[0]), ...core.big.map(f => f[0]), ...core.exists].map(n => [n.toLowerCase(), n])
     this.vm = await VM.create({ files: { translated: true, names: () => names, has: p => this.files.has(p) || known.has(p), read: p => this.files.get(p) }, phrases: core.phrases, engine: core.engine, assets: this.assets, renderer: this.renderer, sound: this.sounds, wasm: this.url('lua.wasm') })
     this.vm.def('__haspack', 's', id => this.ready.has(id)); this.vm.def('__needpack', 's', id => { setTimeout(() => this.need(id)) }); this.vm.def('__closed', '', () => { const h = this.active; this.active = null; this.sounds.stopAll(); setTimeout(() => h && h.released()) })
-    await this.vm.run('LoadAddons() HookPonder()')
+    await this.vm.run(`LoadAddons() HookPonder({${core.addons.map(a => `["${a}"] = true`).join(', ')}})`)
     const c = this.vm.ctx; this.step = c.StepFrame; this.move = c.MouseMove; this.button = c.MouseButton; this.wheel = c.MouseWheel; this.cursor = c.CursorName
     this.input(); return this
   }

@@ -58,11 +58,11 @@ jobs:
         working-directory: _ponder
         run: npm run fetch
 
-      - name: Play and pack ACF's ponders
+      - name: Play and pack the ponders
         working-directory: _ponder
         env:
           GAME: ${{ runner.temp }}/gmod/garrysmod
-        run: npm run pack -- acf.
+        run: npm run pack -- acf.,improved_clipping.,precision_align.
 
       # A tutorial without a still only has a plain cover
       - name: Draw a still of each

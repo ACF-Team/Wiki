@@ -1,0 +1,16 @@
+What's in there:
+{% comment %} From the built ponders, so search finds them by name. One addon's are listed by category, otherwise by addon {% endcomment %}
+{%- assign last = "" -%}
+{%- for entry in site.data.ponders -%}
+{%- assign ponder = entry[1] -%}
+{%- assign id = entry[0] | split: "." | first -%}
+{%- if include.addon -%}{%- assign group = ponder.category -%}{%- else -%}{%- assign group = ponder.addon -%}{%- endif -%}
+{%- unless ponder.category and group -%}{%- continue -%}{%- endunless -%}
+{%- if include.addon and id != include.addon -%}{%- continue -%}{%- endif -%}
+{%- if group != last -%}
+{%- assign last = group %}
+- **{{ group }}:** {{ ponder.name }}
+{%- else -%}
+, {{ ponder.name }}
+{%- endif -%}
+{%- endfor %}

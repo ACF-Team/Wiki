@@ -10,19 +10,7 @@ These are ACF's in-game [Ponder]({{ site.baseurl }}/docs/ponder.html) tutorials,
 
 {% include ponder.html addon="acf" autoplay=true %}
 
-What's in there:
-{% comment %} From the built ponders, so search finds them by name. See _ponder/README.md {% endcomment %}
-{%- assign category = "" -%}
-{%- for entry in site.data.ponders -%}
-{%- assign ponder = entry[1] -%}
-{%- unless ponder.category -%}{%- continue -%}{%- endunless -%}
-{%- if ponder.category != category -%}
-{%- assign category = ponder.category %}
-- **{{ category }}:** {{ ponder.name }}
-{%- else -%}
-, {{ ponder.name }}
-{%- endif -%}
-{%- endfor %}
+{% include ponder_list.html addon="acf" %}
 {%- else -%}
 ACF's tutorials can't be shown here right now, but you can still watch them in game with [Ponder]({{ site.baseurl }}/docs/ponder.html).
 {%- endif %}
