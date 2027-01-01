@@ -1,0 +1,17 @@
+{
+  "name": "ponder-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node tools/fetch.mjs",
+    "pack": "node tools/pack.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "wasmoon-lua5.1": "1.18.13"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
