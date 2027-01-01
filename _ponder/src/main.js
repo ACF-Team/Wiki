@@ -24,7 +24,7 @@ class PonderPlayer extends HTMLElement {
   }
   attributeChangedCallback() { if (this.shadowRoot) this.describe() }
   get board() { return this.getAttribute('board') || 'index' }
-  get options() { const on = k => this.hasAttribute(k) && this.getAttribute(k) !== 'false'; return { loop: on('loop'), noUi: on('no-ui'), noControls: on('no-controls'), back: on('back') } }
+  get options() { const on = k => this.hasAttribute(k) && this.getAttribute(k) !== 'false'; return { loop: on('loop'), noUi: on('no-ui'), noControls: on('no-controls'), back: on('back'), addon: this.getAttribute('addon') || undefined } }
   async describe() { const b = (await index)[this.board]; this.name.textContent = b ? b.name : 'Ponder'; this.cover.setAttribute('aria-label', this.name.textContent); this.cover.style.backgroundImage = `url("${new URL(`posters/${this.board}.webp`, base)}")` }
   progress(p) { this.bar.hidden = p >= 1; this.bar.style.transform = `scaleX(${p})` }
   async play(board = this.board) {

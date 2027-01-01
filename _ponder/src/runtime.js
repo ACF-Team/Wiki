@@ -56,7 +56,7 @@ export class Runtime {
     const turn = this.turn = (this.turn || 0) + 1; await this.start(p => host.progress(p * 0.6)); await this.board(id, p => host.progress(0.6 + p * 0.4))
     if (turn !== this.turn) return false
     const old = this.active; this.active = null; this.vm.ctx.CloseStoryboard(); this.sounds.stopAll(); if (old && old !== host) old.released()
-    host.stage.append(this.canvas); const o = host.options; this.vm.ctx.EmbedStoryboard(id, o.loop, o.noUi, o.noControls, o.back); this.active = host; this.last = performance.now(); this.visible = true; this.loop(); return true
+    host.stage.append(this.canvas); const o = host.options; this.vm.ctx.EmbedStoryboard(id, o.loop, o.noUi, o.noControls, o.back, o.addon); this.active = host; this.last = performance.now(); this.visible = true; this.loop(); return true
   }
   close() { this.vm.ctx.CloseStoryboard(); const h = this.active; this.active = null; this.sounds.stopAll(); if (h) h.released() }
 

@@ -23,7 +23,7 @@ if (part) { // Plays its share and prints what they used
     mount.used.clear(); heard.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget()
     const r = vm.ctx.Play(b, 1 / 10); boards[b] = { files: [...mount.used].filter(k => !had.has(k)), heard: [...heard], length: +/([\d.]+)s of story/.exec(r)[1], info: vm.ctx.BoardInfo(b).split('\x01'), bad: /finished, 0 errors/.test(r) ? '' : r }
   }
-  if (part === '0') { mount.used.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget(); await vm.run('VisitIndex()'); boards.index = { files: [...mount.used].filter(k => !had.has(k)), heard: [], length: 0, info: ['Ponder'], bad: vm.ctx.ERRORCOUNT ? vm.report(3) : '' } }
+  if (part === '0') { mount.used.clear(); vm.assets.vmts.clear(); vm.assets.models.clear(); vm.forgetModels(true); await vm.run('ForgetAssets()'); renderer.forget(); await vm.run(`VisitIndex({${[...new Set(all.map(b => b.split('.')[0]))].map(a => `["${a}"] = true`).join(', ')}})`); boards.index = { files: [...mount.used].filter(k => !had.has(k)), heard: [], length: 0, info: ['Ponder'], bad: vm.ctx.ERRORCOUNT ? vm.report(3) : '' } }
   fs.writeFileSync(`${OUT}part-${part}.json`, JSON.stringify({ boot, exists: [...exists], boards })); process.exit(0)
 }
 fs.mkdirSync(OUT + 'files', { recursive: true }); fs.mkdirSync(OUT + 'boards', { recursive: true })

@@ -10,7 +10,7 @@ local function apply(ui, id)
 		local home = Options.home
 		ui:AddBackAction(string.format(language.GetPhrase("ponder.back_to_addon"), language.GetPhrase(Ponder.API.GetStoryboard(home).MenuName)), function(w) w:LoadStoryboard(home) end)
 	end
-	ui.Close:SetVisible(Options.back or #ui.Actions > 0) ui.Minimize:SetVisible(Options.back)
+	ui.Close:SetVisible(Options.back or #ui.Actions > 0) ui.Minimize:SetVisible(Options.back and not Options.addon)
 	main.StoryboardIcon:SetVisible(not Options.noui) main.Controls:SetVisible(not Options.nocontrols)
 	-- Nothing else could pause it
 	if Options.nocontrols then function main:OnMousePressed(key) if key == MOUSE_LEFT then self.Playback:TogglePause() end end end
@@ -27,15 +27,18 @@ function HookPonder()
 	end
 	local load = UI.LoadStoryboard function UI:LoadStoryboard(id) load(self, id) apply(self, id) end
 	gate("LoadStoryboard") gate("LoadIndex", "index") gate("LoadAddonIndex", "index") gate("LoadAddonCategoriesIndex", "index")
+	-- With one addon, its categories are the first page and there's nowhere to go back to
+	local index = UI.LoadAddonIndex function UI:LoadAddonIndex(addon) index(self, addon) self.Close:SetVisible(addon ~= Options.addon) end
+	local categories = UI.LoadAddonCategoriesIndex function UI:LoadAddonCategoriesIndex(...) categories(self, ...) self.Close:SetVisible(true) end
 	-- There's no game behind it to blur and darken
 	function UI:Paint() end
 	local gone = UI.OnRemove
 	function UI:OnRemove() gone(self) if Ponder.UIWindow == self then Ponder.UIWindow = nil __closed() end end
 end
-function EmbedStoryboard(id, loop, noui, nocontrols, back)
+function EmbedStoryboard(id, loop, noui, nocontrols, back, addon)
 	CloseStoryboard()
-	Options = {home = id ~= "index" and not back and id or nil, loop = loop, noui = noui, nocontrols = nocontrols, back = back or id == "index"}
-	if id == "index" then Ponder.UIWindow = vgui.Create("Ponder.UI") Ponder.UIWindow:LoadIndex() return end
+	Options = {home = id ~= "index" and not back and id or nil, loop = loop, noui = noui, nocontrols = nocontrols, back = back or id == "index", addon = id == "index" and addon or nil}
+	if id == "index" then local ui = vgui.Create("Ponder.UI") Ponder.UIWindow = ui if Options.addon then ui.Minimize:SetVisible(false) ui:LoadAddonIndex(Options.addon) else ui:LoadIndex() end return end
 	Ponder.Open(id)
 	if not back then return end
 	local board = Ponder.API.GetStoryboard(id) local addon, category = board.AddonName, board.CategoryName

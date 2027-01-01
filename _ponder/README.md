@@ -22,6 +22,7 @@ npm run pack -- acf.
 | Attribute | |
 |---|---|
 | `board` | The storyboard. Without it, Ponder's index |
+| `addon` | Without `board`, starts at this addon's categories instead of the list of addons |
 | `loop` | Starts over a second after it ends |
 | `no-ui` | No title. With `no-controls` only the scene is left |
 | `no-controls` | No buttons or progress bar. Clicking the scene pauses |
@@ -36,7 +37,7 @@ In the wiki, `dist/` is hosted at `/ponder/` and `_includes/ponder.html` adds a 
 Where only frames are allowed, `embed.html` takes the same names: `embed.html?board=acf.tankbasics.weapons&loop&no-ui`
 
 ## On the wiki
-`ponder.yml` builds this when ACF-3, Ponder or the player change, and every night. `jekyll.yml` puts the last good build on the site, and `docs/acf_tutorials.md` lists whatever is in it.
+`ponder.yml` builds this when ACF-3, Ponder or the player change, and every night. `jekyll.yml` puts the last good build on the site, and `docs/acf_tutorials.md` opens ACF's categories in one.
 
 To see it locally, copy `dist/` to `ponder/` and `dist/index.json` to `_data/ponders.json` in the wiki's folder, then run Jekyll.
 

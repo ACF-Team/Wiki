@@ -7,7 +7,7 @@
 <script>
 	// embed.html?board=acf.tankbasics.weapons&loop&no-ui&no-controls&back
 	const player = document.createElement("ponder-player")
-	for (const [key, value] of new URLSearchParams(location.search)) if (["board", "loop", "no-ui", "no-controls", "back"].includes(key)) player.setAttribute(key, value)
+	for (const [key, value] of new URLSearchParams(location.search)) if (["board", "loop", "no-ui", "no-controls", "back", "addon"].includes(key)) player.setAttribute(key, value)
 	document.documentElement.append(player)
 </script>
 <script type="module" src="ponder.js"></script>

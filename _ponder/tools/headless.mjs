@@ -36,7 +36,7 @@ export async function headless() {
 }
 
 export const PLAY = `
-function VisitIndex() EmbedStoryboard("index") StepFrame(0.1) local ui = Ponder.UIWindow for a in pairs(Ponder.API.RegisteredAddons) do ui:LoadAddonIndex(a) StepFrame(0.1) for c in pairs(Ponder.API.RegisteredAddonCategories[a] or {}) do ui:LoadAddonCategoriesIndex(a, c) StepFrame(0.1) end end CloseStoryboard() end
+function VisitIndex(only) EmbedStoryboard("index") StepFrame(0.1) local ui = Ponder.UIWindow for a in pairs(Ponder.API.RegisteredAddons) do if not only or only[a] then ui:LoadAddonIndex(a) StepFrame(0.1) for c in pairs(Ponder.API.RegisteredAddonCategories[a] or {}) do ui:LoadAddonCategoriesIndex(a, c) StepFrame(0.1) end end end CloseStoryboard() end
 function Play(id, step) local e0 = ERRORCOUNT OpenStoryboard(id) local ui = Ponder.UIWindow local pb = Playback() if not pb then return "no playback" end
  local f, c0 = 0, os.clock() while not pb.Complete and f < 60000 do local t1 = os.clock() debug.sethook(function() if os.clock() - t1 > 5 then t1 = os.clock() error("frame took over 5 s", 2) end end, "", 1000000) StepFrame(step) debug.sethook() f = f + 1 if ERRORCOUNT - e0 > 40 then break end end local c = os.clock() - c0 ui:Remove() StepFrame(step)
  return string.format("%-45s %6.1fs of story, %5d frames, %5.2f ms/frame, %s, %d errors", id, pb.Length, f, c / f * 1000, pb.Complete and "finished" or "STOPPED", ERRORCOUNT - e0) end`
