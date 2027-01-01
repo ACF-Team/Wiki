@@ -1,0 +1,67 @@
+name: Build Ponders
+
+# Only builds them for now, nothing is published
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+    - '_ponder/**'
+    - '.github/workflows/ponder.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Its models, textures and sounds are the game's own, and it needs no Steam account
+      - name: Download the Garry's Mod dedicated server
+        run: |
+          df -h "$RUNNER_TEMP"
+          sudo apt-get update -q
+          sudo apt-get install -qy lib32gcc-s1
+          mkdir "$RUNNER_TEMP/steamcmd"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$RUNNER_TEMP/steamcmd"
+
+          # SteamCMD's first run often stops early after updating itself
+          for try in 1 2 3; do
+            "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$RUNNER_TEMP/gmod" +login anonymous +app_update 4020 +quit && break
+            echo "Attempt $try failed"
+          done
+
+          test -f "$RUNNER_TEMP/gmod/garrysmod/garrysmod_dir.vpk"
+          du -sh "$RUNNER_TEMP/gmod"
+          df -h "$RUNNER_TEMP"
+
+      - name: Install the player's packages
+        working-directory: _ponder
+        run: npm ci
+
+      - name: Fetch the addons
+        working-directory: _ponder
+        run: npm run fetch
+
+      - name: Play and pack ACF's ponders
+        working-directory: _ponder
+        env:
+          GAME: ${{ runner.temp }}/gmod/garrysmod
+        run: npm run pack -- acf.
+
+      - name: Upload the result
+        uses: actions/upload-artifact@v7
+        with:
+          name: ponders
+          path: _ponder/dist
+          retention-days: 7

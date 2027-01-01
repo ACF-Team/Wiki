@@ -1,5 +1,6 @@
 // node tools/pack.mjs [filter] : writes dist/, what a web page needs to play the storyboards
 import fs from 'fs'
+import os from 'os'
 import zlib from 'zlib'
 import { createHash } from 'crypto'
 import { build } from './build.mjs'
@@ -7,11 +8,11 @@ import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
 import { headless, PLAY, ENGINE, phrasesOf, soundScripts } from './headless.mjs'
 import { mountGame } from './game.mjs'
-import { GAME, FONTS } from './config.mjs'
+import { FONTS } from './config.mjs'
 import { translate } from '../src/glua.js'
 import { writePack, trimVtf } from '../src/pack.js'
 
-const [filter = '', part] = process.argv.slice(2), OUT = fileURLToPath(new URL('../dist/', import.meta.url)), BIG = 24 * 1024, JOBS = 12, t0 = Date.now()
+const [filter = '', part] = process.argv.slice(2), OUT = fileURLToPath(new URL('../dist/', import.meta.url)), BIG = 24 * 1024, JOBS = Math.min(12, os.availableParallelism()), t0 = Date.now()
 if (part) { // Plays its share and prints what they used
   const { vm, mount, renderer, heard, exists } = await headless(); await vm.run(PLAY)
   const boot = [...mount.used], had = new Set(boot), boards = {}, all = vm.ctx.Boards().split('\n').filter(b => b.includes(filter))
@@ -27,7 +28,10 @@ if (part) { // Plays its share and prints what they used
 fs.mkdirSync(OUT + 'files', { recursive: true }); fs.mkdirSync(OUT + 'boards', { recursive: true })
 await Promise.all(Array.from({ length: JOBS }, (_, i) => new Promise((done, fail) => spawn(process.execPath, [process.argv[1], filter, String(i)], { stdio: 'inherit' }).on('close', c => c ? fail(new Error('part ' + i + ' failed')) : done()))))
 const parts = Array.from({ length: JOBS }, (_, i) => { const f = `${OUT}part-${i}.json`, p = JSON.parse(fs.readFileSync(f, 'utf8')); fs.unlinkSync(f); return p }), boot = new Set(parts[0].boot), exists = new Set(parts.flatMap(p => p.exists)), used = new Map(Object.entries(Object.assign({}, ...parts.map(p => p.boards))).sort(([a], [b]) => a < b ? -1 : 1)), boards = [...used.keys()]
-for (const u of used.values()) if (u.bad) console.log('!! ' + u.bad)
+const bad = [...used.values()].filter(u => u.bad)
+for (const u of bad) console.log('!! ' + u.bad)
+if (bad.length) { console.log(bad.length + ' storyboards failed, nothing was packed'); process.exit(1) }
+if (used.size < 2) { console.log('No storyboards were found'); process.exit(1) }
 const mount = mountGame(), phrases = phrasesOf(mount), scripts = soundScripts(mount)
 // What most of them need goes with the core
 const count = new Map(); for (const u of used.values()) for (const k of u.files) count.set(k, (count.get(k) || 0) + 1)
@@ -55,7 +59,7 @@ fs.writeFileSync(OUT + 'index.json', JSON.stringify(index))
 for (const f of fs.readdirSync(OUT + 'files')) if (!written.has(f)) fs.unlinkSync(OUT + 'files/' + f)
 await build()
 fs.copyFileSync(new URL('../node_modules/wasmoon-lua5.1/dist/liblua5.1.wasm', import.meta.url), OUT + 'lua.wasm')
-fs.mkdirSync(OUT + 'fonts', { recursive: true }); for (const f of FONTS) fs.copyFileSync(`${GAME}/resource/fonts/${f}.ttf`, `${OUT}fonts/${f}.ttf`)
+fs.mkdirSync(OUT + 'fonts', { recursive: true }); for (const f of FONTS) fs.copyFileSync(new URL(`../fonts/${f}.ttf`, import.meta.url), `${OUT}fonts/${f}.ttf`)
 const mb = n => (n / 1e6).toFixed(1) + ' MB'
 console.log('core', mb(sizes['core.pack'][0]), '+', mb(sizes['core.pack'][1]), 'in big files'); for (const b in index) if (b) console.log(b.padEnd(48), mb(index[b].size))
 console.log(written.size, 'big files,', mb([...written].reduce((n, f) => n + fs.statSync(OUT + 'files/' + f).size, 0)), 'in all;', ((Date.now() - t0) / 1000).toFixed(1), 's'); process.exit(0)

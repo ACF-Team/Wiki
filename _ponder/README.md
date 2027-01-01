@@ -2,13 +2,13 @@
 Plays [Ponder](https://github.com/ACF-Team/Ponder) storyboards on a web page. The addons' own Lua runs on Lua 5.1 in WebAssembly, on top of a reimplementation of the parts of Garry's Mod it needs.
 
 ## Building
-Needs Node 22, Git and an installed Garry's Mod.
+Needs Node 22, Git and an installed Garry's Mod, or its dedicated server.
 ```
 npm install
 npm run fetch
-npm run pack
+npm run pack -- acf.
 ```
-`fetch` gets the addons and the stock Lua from GitHub. `pack` plays every storyboard to see what it uses, then writes `dist/`, which is everything a site has to host. If Garry's Mod isn't in Steam's default folder, set `GAME` to its `garrysmod` folder. Repositories and branches are in `tools/config.mjs`.
+`fetch` gets the addons and the stock Lua from GitHub. `pack` plays every storyboard whose name has the given text to see what it uses, stops if one has errors, then writes `dist/`, which is everything a site has to host. If Garry's Mod isn't in Steam's default folder, set `GAME` to its `garrysmod` folder. Repositories and branches are in `tools/config.mjs`.
 
 `npm run serve`, then http://127.0.0.1:8123/dist/embed.html?board=acf.tankbasics.weapons
 
@@ -34,6 +34,7 @@ For the wiki, `web/ponder.html` goes in `_includes/`. The address in it is where
 Where only frames are allowed, `embed.html` takes the same names: `embed.html?board=acf.tankbasics.weapons&loop&no-ui`
 
 ## Layout
+- `fonts/` Roboto, which the dedicated server doesn't have
 - `engine/` the Garry's Mod API, in Lua
 - `src/` the VM, renderer and file readers
 - `tools/` fetching and packing
